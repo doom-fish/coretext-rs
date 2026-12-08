@@ -72,7 +72,9 @@ pub use font_collection::{
     font_collection_type_id, FontCollection, FontCollectionOptions, MutableFontCollection,
 };
 pub use font_descriptor::{font_descriptor_type_id, FontDescriptor, FontFormat, FontOrientation};
-pub use font_feature::{FontFeature, FontFeatureSelector, FontFeatureSetting};
+pub use font_feature::{
+    FontDescriptorFeatureSetting, FontFeature, FontFeatureSelector, FontFeatureSetting,
+};
 pub use font_manager::{AutoActivationSetting, FontManager, FontManagerScope};
 pub use font_traits::{symbolic_traits, FontTraits};
 pub use font_variation::{FontVariationAxis, FontVariationCoordinate};

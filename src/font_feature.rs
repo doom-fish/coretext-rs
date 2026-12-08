@@ -52,6 +52,12 @@ pub struct FontFeatureSetting {
     pub selector_identifier: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FontDescriptorFeatureSetting {
+    Aat(FontFeatureSetting),
+    OpenType { tag: String, value: i64 },
+}
+
 impl FromValue for FontFeatureSelector {
     fn from_value(value: &AttributeValue) -> CoreTextResult<Self> {
         Ok(Self {
@@ -88,5 +94,18 @@ impl FromValue for FontFeatureSetting {
             type_identifier: value.field("typeIdentifier")?,
             selector_identifier: value.field("selectorIdentifier")?,
         })
+    }
+}
+
+impl FromValue for FontDescriptorFeatureSetting {
+    fn from_value(value: &AttributeValue) -> CoreTextResult<Self> {
+        if value["openTypeTag"].is_null() {
+            Ok(Self::Aat(FontFeatureSetting::from_value(value)?))
+        } else {
+            Ok(Self::OpenType {
+                tag: value.field("openTypeTag")?,
+                value: value.field("openTypeValue")?,
+            })
+        }
     }
 }
