@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Require `apple-cf` 0.12.
+- `FontDescriptor::feature_settings()` returns `FontDescriptorFeatureSetting` variants for AAT and OpenType settings. `CTFont::feature_settings()` still returns normalized AAT settings.
 
 ### Fixed
 
+- Font descriptors omit incomplete feature settings. Font feature selectors use their default when no explicit setting is present.
 - The build script no longer adds the `usr/lib/swift/macosx` directory of the Xcode toolchain as an rpath. That directory does not contain the Swift runtime libraries. The build script still searches it for the static Swift compatibility libraries ([doom-fish/screencapturekit-rs#171](https://github.com/doom-fish/screencapturekit-rs/issues/171)).
 - The README tells how to build an `x86_64` binary for macOS 10.15. With the default `x86_64` target, macOS 10.12, the binary loads the Swift runtime through `@rpath` and stops at launch ([doom-fish/screencapturekit-rs#171](https://github.com/doom-fish/screencapturekit-rs/issues/171)).
 

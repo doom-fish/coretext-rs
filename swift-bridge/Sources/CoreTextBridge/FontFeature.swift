@@ -11,11 +11,12 @@ private func featureSelectorPayloads(from value: Any?) -> [[String: Any]] {
         guard let dictionary = item as? NSDictionary else {
             return nil
         }
+        let isDefault = (dictionary[kCTFontFeatureSelectorDefaultKey] as? NSNumber)?.boolValue ?? false
         return [
             "identifier": (dictionary[kCTFontFeatureSelectorIdentifierKey] as? NSNumber)?.int64Value ?? 0,
             "name": dictionary[kCTFontFeatureSelectorNameKey] as? String ?? "",
-            "isDefault": (dictionary[kCTFontFeatureSelectorDefaultKey] as? NSNumber)?.boolValue ?? false,
-            "isEnabled": (dictionary[kCTFontFeatureSelectorSettingKey] as? NSNumber)?.boolValue ?? false,
+            "isDefault": isDefault,
+            "isEnabled": (dictionary[kCTFontFeatureSelectorSettingKey] as? NSNumber)?.boolValue ?? isDefault,
             "sampleText": dictionary[kCTFontFeatureSampleTextKey] as? String as Any? ?? NSNull(),
             "tooltipText": dictionary[kCTFontFeatureTooltipTextKey] as? String as Any? ?? NSNull(),
             "openTypeTag": dictionary[kCTFontOpenTypeFeatureTag] as? String as Any? ?? NSNull(),
@@ -55,10 +56,15 @@ private func featureSettingPayloads(from value: Any?) -> [[String: Any]] {
         guard let dictionary = item as? NSDictionary else {
             return nil
         }
-        return [
-            "typeIdentifier": (dictionary[kCTFontFeatureTypeIdentifierKey] as? NSNumber)?.int64Value ?? 0,
-            "selectorIdentifier": (dictionary[kCTFontFeatureSelectorIdentifierKey] as? NSNumber)?.int64Value ?? 0
-        ]
+        if let type = dictionary[kCTFontFeatureTypeIdentifierKey] as? NSNumber,
+           let selector = dictionary[kCTFontFeatureSelectorIdentifierKey] as? NSNumber {
+            return ["typeIdentifier": type.int64Value, "selectorIdentifier": selector.int64Value]
+        }
+        if let tag = dictionary[kCTFontOpenTypeFeatureTag] as? String,
+           let value = dictionary[kCTFontOpenTypeFeatureValue] as? NSNumber {
+            return ["openTypeTag": tag, "openTypeValue": value.int64Value]
+        }
+        return nil
     }
 }
 

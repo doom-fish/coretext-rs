@@ -6,7 +6,7 @@ use crate::common::{
     cstring, expect_handle, impl_handle, impl_thread_safe, option_string_from_owned,
 };
 use crate::error::CoreTextResult;
-use crate::font_feature::{FontFeature, FontFeatureSetting};
+use crate::font_feature::{FontDescriptorFeatureSetting, FontFeature};
 use crate::font_traits::FontTraits;
 use crate::font_variation::{FontVariationAxis, FontVariationCoordinate};
 
@@ -255,7 +255,7 @@ impl FontDescriptor {
     }
 
     /// Wraps `CTFontDescriptorCopyAttribute` for feature settings.
-    pub fn feature_settings(&self) -> CoreTextResult<Vec<FontFeatureSetting>> {
+    pub fn feature_settings(&self) -> CoreTextResult<Vec<FontDescriptorFeatureSetting>> {
         unsafe { from_owned(bridge::ct_font_descriptor_copy_feature_settings(self.raw)) }
     }
 
