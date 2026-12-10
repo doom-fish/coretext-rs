@@ -3,11 +3,16 @@ import CoreTextABI
 import Dispatch
 import Foundation
 
-private func fontManagerScope(_ raw: UInt32) -> CTFontManagerScope {
+private func fontManagerScope(_ raw: UInt32) -> CTFontManagerScope? {
     switch raw {
     case 1: return kCTFontManagerScopeProcess
     case 2: return kCTFontManagerScopePersistent
-    case 3: return kCTFontManagerScopeSession
+    case 3:
+        #if os(macOS)
+        return kCTFontManagerScopeSession
+        #else
+        return nil
+        #endif
     default: return kCTFontManagerScopeNone
     }
 }
@@ -31,9 +36,13 @@ public func ct_font_manager_copy_available_font_family_names() -> UnsafeMutableP
 
 @_cdecl("ct_font_manager_copy_available_font_urls")
 public func ct_font_manager_copy_available_font_urls() -> UnsafeMutablePointer<CoreTextValue>? {
+    #if os(macOS)
     let urls = ((CTFontManagerCopyAvailableFontURLs() as NSArray?) ?? [])
         .compactMap { ($0 as? URL)?.path }
     return binaryResult(urls as CFArray)
+    #else
+    return nil
+    #endif
 }
 
 @_cdecl("ct_font_manager_get_descriptor_count_for_url")
@@ -55,7 +64,11 @@ public func ct_font_manager_copy_descriptors_from_url(
 @_cdecl("ct_font_manager_is_supported_font")
 public func ct_font_manager_is_supported_font(_ urlPath: UnsafePointer<CChar>?) -> Bool {
     guard let urlPath = stringFromCString(urlPath) else { return false }
+    #if os(macOS)
     return CTFontManagerIsSupportedFont(URL(fileURLWithPath: urlPath) as CFURL)
+    #else
+    return !fontDescriptors(from: urlPath).isEmpty
+    #endif
 }
 
 @_cdecl("ct_font_manager_register_fonts_for_url")
@@ -65,10 +78,11 @@ public func ct_font_manager_register_fonts_for_url(
     _ errorOut: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Bool {
     guard let urlPath = stringFromCString(urlPath) else { return false }
+    guard let scope = fontManagerScope(scope) else { return false }
     var error: Unmanaged<CFError>?
     let ok = CTFontManagerRegisterFontsForURL(
         URL(fileURLWithPath: urlPath) as CFURL,
-        fontManagerScope(scope),
+        scope,
         &error
     )
     errorOut?.pointee = duplicateCString(error?.takeRetainedValue().localizedDescription)
@@ -82,16 +96,18 @@ public func ct_font_manager_unregister_fonts_for_url(
     _ errorOut: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Bool {
     guard let urlPath = stringFromCString(urlPath) else { return false }
+    guard let scope = fontManagerScope(scope) else { return false }
     var error: Unmanaged<CFError>?
     let ok = CTFontManagerUnregisterFontsForURL(
         URL(fileURLWithPath: urlPath) as CFURL,
-        fontManagerScope(scope),
+        scope,
         &error
     )
     errorOut?.pointee = duplicateCString(error?.takeRetainedValue().localizedDescription)
     return ok
 }
 
+#if os(macOS)
 @_cdecl("ct_font_manager_get_scope_for_url")
 public func ct_font_manager_get_scope_for_url(_ urlPath: UnsafePointer<CChar>?) -> UInt32 {
     guard let urlPath = stringFromCString(urlPath) else { return 0 }
@@ -103,6 +119,7 @@ public func ct_font_manager_get_auto_activation_setting(_ bundleIdentifier: Unsa
     let bundleIdentifier = stringFromCString(bundleIdentifier) as CFString?
     return CTFontManagerGetAutoActivationSetting(bundleIdentifier).rawValue
 }
+#endif
 
 private func fontManagerErrorMessages(_ errors: CFArray?) -> [String] {
     guard let errors else { return [] }
@@ -179,6 +196,7 @@ public func ct_font_manager_test_registration_wait(
     return binaryResult(errors as CFArray)
 }
 
+#if os(macOS)
 @_cdecl("ct_font_manager_set_auto_activation_setting")
 public func ct_font_manager_set_auto_activation_setting(
     _ bundleIdentifier: UnsafePointer<CChar>?,
@@ -190,6 +208,7 @@ public func ct_font_manager_set_auto_activation_setting(
         CTFontManagerAutoActivationSetting(rawValue: setting) ?? .default
     )
 }
+#endif
 
 @_cdecl("ct_font_manager_copy_registered_descriptor_count")
 public func ct_font_manager_copy_registered_descriptor_count(_ scope: UInt32, _ enabled: Bool) -> Int {
@@ -198,8 +217,9 @@ public func ct_font_manager_copy_registered_descriptor_count(_ scope: UInt32, _ 
     let _ = enabled
     return 0
     #else
+    guard let scope = fontManagerScope(scope) else { return 0 }
     let descriptors: [CTFontDescriptor] = typedArray(
-        CTFontManagerCopyRegisteredFontDescriptors(fontManagerScope(scope), enabled)
+        CTFontManagerCopyRegisteredFontDescriptors(scope, enabled)
     )
     return descriptors.count
     #endif
@@ -217,8 +237,9 @@ public func ct_font_manager_copy_registered_descriptors(
     let _ = enabled
     return 0
     #else
+    guard let scope = fontManagerScope(scope) else { return 0 }
     let descriptors: [CTFontDescriptor] = typedArray(
-        CTFontManagerCopyRegisteredFontDescriptors(fontManagerScope(scope), enabled)
+        CTFontManagerCopyRegisteredFontDescriptors(scope, enabled)
     )
     return fillBoxedArray(descriptors, buffer: buffer, capacity: capacity)
     #endif
@@ -261,21 +282,17 @@ public func ct_font_manager_create_descriptors_from_data(
     return fillBoxedArray(descriptors, buffer: buffer, capacity: capacity)
 }
 
+#if os(macOS)
 @_cdecl("ct_font_manager_enable_font_descriptors")
 public func ct_font_manager_enable_font_descriptors(
     _ descriptorHandles: UnsafePointer<UnsafeMutableRawPointer?>?,
     _ descriptorCount: Int,
     _ enable: Bool
 ) {
-    #if os(macOS)
     let descriptors: [CTFontDescriptor] = handlesToValues(descriptorHandles, count: descriptorCount)
     CTFontManagerEnableFontDescriptors(descriptors as CFArray, enable)
-    #else
-    let _ = descriptorHandles
-    let _ = descriptorCount
-    let _ = enable
-    #endif
 }
+#endif
 
 @_cdecl("ct_font_manager_register_font_descriptors")
 public func ct_font_manager_register_font_descriptors(
@@ -286,9 +303,10 @@ public func ct_font_manager_register_font_descriptors(
     _ timeoutNanoseconds: UInt64,
     _ timedOut: UnsafeMutablePointer<Bool>?
 ) -> UnsafeMutablePointer<CoreTextValue>? {
+    guard let scope = fontManagerScope(scope) else { return nil }
     let descriptors: [CTFontDescriptor] = handlesToValues(descriptorHandles, count: descriptorCount)
     let errors = collectFontManagerErrors(timeoutNanoseconds: timeoutNanoseconds, timedOut: timedOut) { handler in
-        CTFontManagerRegisterFontDescriptors(descriptors as CFArray, fontManagerScope(scope), enabled, handler)
+        CTFontManagerRegisterFontDescriptors(descriptors as CFArray, scope, enabled, handler)
     }
     return binaryResult(errors as CFArray)
 }
@@ -301,9 +319,10 @@ public func ct_font_manager_register_font_urls(
     _ timeoutNanoseconds: UInt64,
     _ timedOut: UnsafeMutablePointer<Bool>?
 ) -> UnsafeMutablePointer<CoreTextValue>? {
+    guard let scope = fontManagerScope(scope) else { return nil }
     let urls = urlArray(urlPaths)
     let errors = collectFontManagerErrors(timeoutNanoseconds: timeoutNanoseconds, timedOut: timedOut) { handler in
-        CTFontManagerRegisterFontURLs(urls as CFArray, fontManagerScope(scope), enabled, handler)
+        CTFontManagerRegisterFontURLs(urls as CFArray, scope, enabled, handler)
     }
     return binaryResult(errors as CFArray)
 }
@@ -316,9 +335,10 @@ public func ct_font_manager_register_fonts_for_urls(
     _ timedOut: UnsafeMutablePointer<Bool>?,
     _ errorOut: UnsafeMutablePointer<UnsafeMutablePointer<CoreTextValue>?>?
 ) -> Bool {
+    guard let scope = fontManagerScope(scope) else { return false }
     let urls = urlArray(urlPaths)
     let errors = collectFontManagerErrors(timeoutNanoseconds: timeoutNanoseconds, timedOut: timedOut) { handler in
-        CTFontManagerRegisterFontURLs(urls as CFArray, fontManagerScope(scope), true, handler)
+        CTFontManagerRegisterFontURLs(urls as CFArray, scope, true, handler)
     }
     if let errorOut {
         errorOut.pointee = binaryResult(errors as CFArray)
@@ -338,9 +358,10 @@ public func ct_font_manager_register_fonts_with_asset_names(
     let _ = enabled
     return false
     #else
+    guard let scope = fontManagerScope(scope) else { return false }
     let names = stringArray(assetNames)
     let errors = collectFontManagerErrors(timeoutNanoseconds: UInt64.max, timedOut: nil) { handler in
-        CTFontManagerRegisterFontsWithAssetNames(names as CFArray, nil, fontManagerScope(scope), enabled, handler)
+        CTFontManagerRegisterFontsWithAssetNames(names as CFArray, nil, scope, enabled, handler)
     }
     return errors.isEmpty
     #endif
@@ -354,9 +375,10 @@ public func ct_font_manager_unregister_font_descriptors(
     _ timeoutNanoseconds: UInt64,
     _ timedOut: UnsafeMutablePointer<Bool>?
 ) -> UnsafeMutablePointer<CoreTextValue>? {
+    guard let scope = fontManagerScope(scope) else { return nil }
     let descriptors: [CTFontDescriptor] = handlesToValues(descriptorHandles, count: descriptorCount)
     let errors = collectFontManagerErrors(timeoutNanoseconds: timeoutNanoseconds, timedOut: timedOut) { handler in
-        CTFontManagerUnregisterFontDescriptors(descriptors as CFArray, fontManagerScope(scope), handler)
+        CTFontManagerUnregisterFontDescriptors(descriptors as CFArray, scope, handler)
     }
     return binaryResult(errors as CFArray)
 }
@@ -368,9 +390,10 @@ public func ct_font_manager_unregister_font_urls(
     _ timeoutNanoseconds: UInt64,
     _ timedOut: UnsafeMutablePointer<Bool>?
 ) -> UnsafeMutablePointer<CoreTextValue>? {
+    guard let scope = fontManagerScope(scope) else { return nil }
     let urls = urlArray(urlPaths)
     let errors = collectFontManagerErrors(timeoutNanoseconds: timeoutNanoseconds, timedOut: timedOut) { handler in
-        CTFontManagerUnregisterFontURLs(urls as CFArray, fontManagerScope(scope), handler)
+        CTFontManagerUnregisterFontURLs(urls as CFArray, scope, handler)
     }
     return binaryResult(errors as CFArray)
 }
@@ -383,9 +406,10 @@ public func ct_font_manager_unregister_fonts_for_urls(
     _ timedOut: UnsafeMutablePointer<Bool>?,
     _ errorOut: UnsafeMutablePointer<UnsafeMutablePointer<CoreTextValue>?>?
 ) -> Bool {
+    guard let scope = fontManagerScope(scope) else { return false }
     let urls = urlArray(urlPaths)
     let errors = collectFontManagerErrors(timeoutNanoseconds: timeoutNanoseconds, timedOut: timedOut) { handler in
-        CTFontManagerUnregisterFontURLs(urls as CFArray, fontManagerScope(scope), handler)
+        CTFontManagerUnregisterFontURLs(urls as CFArray, scope, handler)
     }
     if let errorOut {
         errorOut.pointee = binaryResult(errors as CFArray)

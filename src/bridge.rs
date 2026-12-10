@@ -191,7 +191,9 @@ unsafe extern "C" {
         descriptor_count: isize,
         options: *const FontCollectionOptions,
     ) -> Handle;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_collection_get_query_descriptor_count(collection: Handle) -> isize;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_collection_copy_query_descriptors(
         collection: Handle,
         buffer: *mut Handle,
@@ -234,8 +236,11 @@ unsafe extern "C" {
         scope: u32,
         error_out: *mut *mut c_char,
     ) -> bool;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_manager_get_scope_for_url(url_path: *const c_char) -> u32;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_manager_get_auto_activation_setting(bundle_identifier: *const c_char) -> u32;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_manager_set_auto_activation_setting(
         bundle_identifier: *const c_char,
         setting: u32,
@@ -465,7 +470,9 @@ unsafe extern "C" {
 }
 
 unsafe extern "C" {
+    #[cfg(target_os = "macos")]
     pub fn ct_font_collection_get_exclusion_descriptor_count(collection: Handle) -> isize;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_collection_copy_exclusion_descriptors(
         collection: Handle,
         buffer: *mut Handle,
@@ -489,13 +496,16 @@ unsafe extern "C" {
         buffer: *mut Handle,
         capacity: isize,
     ) -> isize;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_collection_create_mutable_copy(collection: Handle) -> Handle;
     pub fn ct_font_collection_get_type_id() -> u64;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_collection_set_exclusion_descriptors(
         collection: Handle,
         descriptors: *const Handle,
         count: isize,
     );
+    #[cfg(target_os = "macos")]
     pub fn ct_font_collection_set_query_descriptors(
         collection: Handle,
         descriptors: *const Handle,
@@ -563,6 +573,7 @@ unsafe extern "C" {
         buffer: *mut Handle,
         capacity: isize,
     ) -> isize;
+    #[cfg(target_os = "macos")]
     pub fn ct_font_manager_enable_font_descriptors(
         descriptors: *const Handle,
         count: isize,

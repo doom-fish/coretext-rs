@@ -12,8 +12,10 @@ fn font_collection_queries() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let collection = FontCollection::with_descriptors(std::slice::from_ref(&descriptor), options)?;
+    #[cfg(target_os = "macos")]
     assert_eq!(collection.query_descriptors().len(), 1);
     assert!(!collection.matching_descriptors().is_empty());
+    #[cfg(target_os = "macos")]
     assert!(collection.exclusion_descriptors().is_empty());
     assert!(!collection.font_attribute("familyName")?.is_null());
     let attrs = collection.font_attributes(&["familyName", "name"])?;
@@ -38,10 +40,13 @@ fn font_collection_queries() -> Result<(), Box<dyn std::error::Error>> {
         .matching_descriptors_for_family(&family_name)?
         .is_empty());
 
-    let mut mutable = available.mutable_copy()?;
-    mutable.set_query_descriptors(std::slice::from_ref(&descriptor));
-    mutable.set_exclusion_descriptors(&[]);
-    assert_eq!(mutable.as_font_collection().query_descriptors().len(), 1);
+    #[cfg(target_os = "macos")]
+    {
+        let mut mutable = available.mutable_copy()?;
+        mutable.set_query_descriptors(std::slice::from_ref(&descriptor));
+        mutable.set_exclusion_descriptors(&[]);
+        assert_eq!(mutable.as_font_collection().query_descriptors().len(), 1);
+    }
     Ok(())
 }
 
@@ -78,6 +83,7 @@ fn exact_font_family_query_matches_all_faces() -> Result<(), Box<dyn std::error:
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn mutable_collections_are_uniquely_owned() -> Result<(), Box<dyn std::error::Error>> {
     let helvetica = FontDescriptor::new("Helvetica", 12.0)?;

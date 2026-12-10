@@ -38,7 +38,9 @@ let kCTFontOrientationVertical = CTFontOrientation.vertical
 let kCTFontManagerScopeNone = CTFontManagerScope.none
 let kCTFontManagerScopeProcess = CTFontManagerScope.process
 let kCTFontManagerScopePersistent = CTFontManagerScope.persistent
+#if os(macOS)
 let kCTFontManagerScopeSession = CTFontManagerScope.session
+#endif
 
 let kCTCharacterCollectionIdentityMapping = CTCharacterCollection.identityMapping
 let kCTCharacterCollectionAdobeCNS1 = CTCharacterCollection.adobeCNS1

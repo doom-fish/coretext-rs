@@ -24,6 +24,16 @@ pub enum FontManagerScope {
 }
 
 impl FontManagerScope {
+    fn native(self) -> CoreTextResult<u32> {
+        if cfg!(target_os = "ios") && self == Self::Session {
+            return Err(CoreTextError::Bridge(
+                "Session font registration is unavailable on iOS".to_owned(),
+            ));
+        }
+        Ok(self as u32)
+    }
+
+    #[cfg(target_os = "macos")]
     pub(crate) const fn from_raw(raw: u32) -> Self {
         match raw {
             1 => Self::Process,
@@ -37,6 +47,7 @@ impl FontManagerScope {
 /// Auto-activation preference for font manager lookups.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[repr(u32)]
+#[cfg(target_os = "macos")]
 pub enum AutoActivationSetting {
     /// Selects the default case of `CTFontManagerAutoActivationSetting`.
     #[default]
@@ -49,6 +60,7 @@ pub enum AutoActivationSetting {
     PromptUser = 3,
 }
 
+#[cfg(target_os = "macos")]
 impl AutoActivationSetting {
     pub(crate) const fn from_raw(raw: u32) -> Self {
         match raw {
@@ -134,7 +146,7 @@ impl FontManager {
         let ok = unsafe {
             bridge::ct_font_manager_register_fonts_for_url(
                 path.as_ptr(),
-                scope as u32,
+                scope.native()?,
                 &raw mut error,
             )
         };
@@ -158,7 +170,7 @@ impl FontManager {
         let ok = unsafe {
             bridge::ct_font_manager_unregister_fonts_for_url(
                 path.as_ptr(),
-                scope as u32,
+                scope.native()?,
                 &raw mut error,
             )
         };
@@ -173,6 +185,7 @@ impl FontManager {
     }
 
     /// Wraps `CTFontManagerGetScopeForURL`.
+    #[cfg(target_os = "macos")]
     pub fn scope_for_url(path: impl AsRef<Path>) -> CoreTextResult<FontManagerScope> {
         let path = cstring(&path.as_ref().to_string_lossy())?;
         Ok(FontManagerScope::from_raw(unsafe {
@@ -182,6 +195,7 @@ impl FontManager {
 
     /// Wraps `CTFontManagerGetAutoActivationSetting`.
     #[must_use]
+    #[cfg(target_os = "macos")]
     pub fn auto_activation_setting(bundle_identifier: Option<&str>) -> AutoActivationSetting {
         let bundle_identifier = bundle_identifier.and_then(|value| cstring(value).ok());
         AutoActivationSetting::from_raw(unsafe {
@@ -194,6 +208,7 @@ impl FontManager {
     }
 
     /// Wraps `CTFontManagerSetAutoActivationSetting`.
+    #[cfg(target_os = "macos")]
     pub fn set_auto_activation_setting(
         bundle_identifier: Option<&str>,
         setting: AutoActivationSetting,
@@ -215,8 +230,11 @@ impl FontManager {
         scope: FontManagerScope,
         enabled: bool,
     ) -> Vec<FontDescriptor> {
+        let Ok(scope) = scope.native() else {
+            return Vec::new();
+        };
         let count = unsafe {
-            bridge::ct_font_manager_copy_registered_descriptor_count(scope as u32, enabled)
+            bridge::ct_font_manager_copy_registered_descriptor_count(scope, enabled)
         };
         if count <= 0 {
             return Vec::new();
@@ -224,7 +242,7 @@ impl FontManager {
         let mut handles = vec![std::ptr::null_mut(); usize::try_from(count).unwrap_or(0)];
         let written = unsafe {
             bridge::ct_font_manager_copy_registered_descriptors(
-                scope as u32,
+                scope,
                 enabled,
                 handles.as_mut_ptr(),
                 count,
@@ -283,6 +301,7 @@ impl FontManager {
     }
 
     /// Wraps `CTFontManagerEnableFontDescriptors`.
+    #[cfg(target_os = "macos")]
     pub fn enable_font_descriptors(descriptors: &[FontDescriptor], enable: bool) {
         let handles: Vec<_> = descriptors.iter().map(FontDescriptor::as_raw).collect();
         unsafe {
@@ -300,6 +319,7 @@ impl FontManager {
         scope: FontManagerScope,
         enabled: bool,
     ) -> CoreTextResult<()> {
+        let scope = scope.native()?;
         if descriptors.is_empty() {
             return Ok(());
         }
@@ -310,7 +330,7 @@ impl FontManager {
                 bridge::ct_font_manager_register_font_descriptors(
                     handles.as_ptr(),
                     isize::try_from(handles.len()).unwrap_or(isize::MAX),
-                    scope as u32,
+                    scope,
                     enabled,
                     timeout,
                     timed_out,
@@ -325,6 +345,7 @@ impl FontManager {
         scope: FontManagerScope,
         enabled: bool,
     ) -> CoreTextResult<()> {
+        let scope = scope.native()?;
         if paths.is_empty() {
             return Ok(());
         }
@@ -335,7 +356,7 @@ impl FontManager {
             |timeout, timed_out| unsafe {
                 bridge::ct_font_manager_register_font_urls(
                     paths.as_raw(),
-                    scope as u32,
+                    scope,
                     enabled,
                     timeout,
                     timed_out,
@@ -349,6 +370,7 @@ impl FontManager {
         paths: &[P],
         scope: FontManagerScope,
     ) -> CoreTextResult<()> {
+        let scope = scope.native()?;
         if paths.is_empty() {
             return Ok(());
         }
@@ -360,7 +382,7 @@ impl FontManager {
         let ok = unsafe {
             bridge::ct_font_manager_register_fonts_for_urls(
                 paths.as_raw(),
-                scope as u32,
+                scope,
                 timeout,
                 &raw mut timed_out,
                 &raw mut error,
@@ -381,6 +403,7 @@ impl FontManager {
         scope: FontManagerScope,
         enabled: bool,
     ) -> CoreTextResult<()> {
+        let scope = scope.native()?;
         if names.is_empty() {
             return Ok(());
         }
@@ -388,7 +411,7 @@ impl FontManager {
         let ok = unsafe {
             bridge::ct_font_manager_register_fonts_with_asset_names(
                 names.as_raw(),
-                scope as u32,
+                scope,
                 enabled,
             )
         };
@@ -406,6 +429,7 @@ impl FontManager {
         descriptors: &[FontDescriptor],
         scope: FontManagerScope,
     ) -> CoreTextResult<()> {
+        let scope = scope.native()?;
         if descriptors.is_empty() {
             return Ok(());
         }
@@ -416,7 +440,7 @@ impl FontManager {
                 bridge::ct_font_manager_unregister_font_descriptors(
                     handles.as_ptr(),
                     isize::try_from(handles.len()).unwrap_or(isize::MAX),
-                    scope as u32,
+                    scope,
                     timeout,
                     timed_out,
                 )
@@ -429,6 +453,7 @@ impl FontManager {
         paths: &[P],
         scope: FontManagerScope,
     ) -> CoreTextResult<()> {
+        let scope = scope.native()?;
         if paths.is_empty() {
             return Ok(());
         }
@@ -439,7 +464,7 @@ impl FontManager {
             |timeout, timed_out| unsafe {
                 bridge::ct_font_manager_unregister_font_urls(
                     paths.as_raw(),
-                    scope as u32,
+                    scope,
                     timeout,
                     timed_out,
                 )
@@ -452,6 +477,7 @@ impl FontManager {
         paths: &[P],
         scope: FontManagerScope,
     ) -> CoreTextResult<()> {
+        let scope = scope.native()?;
         if paths.is_empty() {
             return Ok(());
         }
@@ -463,7 +489,7 @@ impl FontManager {
         let ok = unsafe {
             bridge::ct_font_manager_unregister_fonts_for_urls(
                 paths.as_raw(),
-                scope as u32,
+                scope,
                 timeout,
                 &raw mut timed_out,
                 &raw mut error,

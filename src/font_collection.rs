@@ -90,6 +90,7 @@ impl FontCollection {
 
     /// Wraps the query-descriptor surface of `CTFontCollection` builders.
     #[must_use]
+    #[cfg(target_os = "macos")]
     pub fn query_descriptors(&self) -> Vec<FontDescriptor> {
         let count = unsafe { bridge::ct_font_collection_get_query_descriptor_count(self.raw) };
         if count <= 0 {
@@ -152,6 +153,7 @@ impl FontCollection {
 
     /// Wraps the exclusion-descriptor surface of `CTFontCollection` builders.
     #[must_use]
+    #[cfg(target_os = "macos")]
     pub fn exclusion_descriptors(&self) -> Vec<FontDescriptor> {
         let count = unsafe { bridge::ct_font_collection_get_exclusion_descriptor_count(self.raw) };
         if count <= 0 {
@@ -217,6 +219,7 @@ impl FontCollection {
     }
 
     /// Wraps `CTFontCollectionCreateMutableCopy`.
+    #[cfg(target_os = "macos")]
     pub fn mutable_copy(&self) -> CoreTextResult<MutableFontCollection> {
         let raw = unsafe { bridge::ct_font_collection_create_mutable_copy(self.raw) };
         Ok(MutableFontCollection::from_raw(expect_handle(
@@ -227,13 +230,17 @@ impl FontCollection {
 }
 
 /// A mutable `CTFontCollection` wrapper.
+#[cfg(target_os = "macos")]
 pub struct MutableFontCollection {
     raw: bridge::Handle,
 }
 
+#[cfg(target_os = "macos")]
 unsafe impl Send for MutableFontCollection {}
+#[cfg(target_os = "macos")]
 unsafe impl Sync for MutableFontCollection {}
 
+#[cfg(target_os = "macos")]
 impl MutableFontCollection {
     const fn from_raw(raw: bridge::Handle) -> Self {
         Self { raw }
@@ -290,12 +297,14 @@ impl MutableFontCollection {
     }
 }
 
+#[cfg(target_os = "macos")]
 impl Clone for MutableFontCollection {
     fn clone(&self) -> Self {
         Self::from_raw(unsafe { bridge::ct_font_collection_create_mutable_copy(self.raw) })
     }
 }
 
+#[cfg(target_os = "macos")]
 impl Drop for MutableFontCollection {
     fn drop(&mut self) {
         if !self.raw.is_null() {

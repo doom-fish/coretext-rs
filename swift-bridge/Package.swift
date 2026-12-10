@@ -4,7 +4,8 @@ import PackageDescription
 let package = Package(
     name: "CoreTextBridge",
     platforms: [
-        .macOS(.v10_15)
+        .macOS(.v10_15),
+        .iOS("26.0")
     ],
     products: [
         .library(

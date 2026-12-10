@@ -1,6 +1,6 @@
 # coretext-rs
 
-Safe Rust bindings for Apple's [CoreText](https://developer.apple.com/documentation/coretext) framework on macOS, backed by a bundled Swift bridge. The Cargo package is `coretext-rs`; the Rust library target is `coretext`.
+Safe Rust bindings for Apple's [CoreText](https://developer.apple.com/documentation/coretext) framework on macOS and iOS, with a bundled Swift bridge. The Cargo package is `coretext-rs`. The Rust library target is `coretext`.
 
 ```toml
 [dependencies]
@@ -23,8 +23,13 @@ It does not require the `libc` crate.
 ## Platform and build requirements
 
 - macOS 10.15+ (the adaptive-image APIs need macOS 15 and return empty results on older systems)
+- iOS 26 or later on devices and simulators. Install the iOS SDK with Xcode.
 - Xcode or Command Line Tools with `xcrun` and a Swift toolchain available
 - Rust 1.82+
+
+For an iOS build, patch `apple-cf` in the consumer's workspace to a version that includes its iOS bridge.
+Font registration rejects session scope on iOS. The iOS font support and family queries use font descriptors.
+Font registration scope queries, auto-activation settings, mutable collections and collection query and exclusion descriptors are macOS-only.
 
 `build.rs` compiles the bundled Swift package and links it statically against CoreText, CoreFoundation, CoreGraphics, and Foundation.
 

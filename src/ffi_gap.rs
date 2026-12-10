@@ -1015,6 +1015,7 @@ extern "C" {
     pub static kCTFontOpticalSizeAttribute: CFStringRef;
     pub static kCTFontPriorityAttribute: CFStringRef;
     pub static kCTFontRegistrationScopeAttribute: CFStringRef;
+    #[cfg(target_os = "macos")]
     pub static kCTFontManagerBundleIdentifier: CFStringRef;
     pub static kCTFontManagerRegisteredFontsChangedNotification: CFStringRef;
     pub static kCTFontManagerErrorDomain: CFStringRef;
@@ -1117,15 +1118,20 @@ extern "C" {
     );
 
     pub fn CTFontCollectionGetTypeID() -> CFTypeID;
+    #[cfg(target_os = "macos")]
     pub fn CTFontCollectionCreateMutableCopy(
         original: CTFontCollectionRef,
     ) -> CTMutableFontCollectionRef;
+    #[cfg(target_os = "macos")]
     pub fn CTFontCollectionCopyQueryDescriptors(collection: CTFontCollectionRef) -> CFArrayRef;
+    #[cfg(target_os = "macos")]
     pub fn CTFontCollectionSetQueryDescriptors(
         collection: CTMutableFontCollectionRef,
         descriptors: CFArrayRef,
     );
+    #[cfg(target_os = "macos")]
     pub fn CTFontCollectionCopyExclusionDescriptors(collection: CTFontCollectionRef) -> CFArrayRef;
+    #[cfg(target_os = "macos")]
     pub fn CTFontCollectionSetExclusionDescriptors(
         collection: CTMutableFontCollectionRef,
         descriptors: CFArrayRef,
@@ -1197,6 +1203,7 @@ extern "C" {
         scope: u32,
         registrationHandler: CTFontManagerRegistrationHandler,
     );
+    #[cfg(target_os = "macos")]
     pub fn CTFontManagerEnableFontDescriptors(descriptors: CFArrayRef, enable: bool);
 
     pub fn CTFrameDraw(frame: CTFrameRef, context: CGContextRef);

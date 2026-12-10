@@ -1,7 +1,8 @@
+#[cfg(target_os = "macos")]
+use coretext::MutableFontCollection;
 use coretext::{
     AttributedString, CTFont, CTFrame, CTFramesetter, CTLine, CTRun, CTTypesetter, FontCollection,
-    FontDescriptor, GlyphInfo, GlyphPath, MutableFontCollection, ParagraphStyle, RubyAnnotation,
-    TextTab,
+    FontDescriptor, GlyphInfo, GlyphPath, ParagraphStyle, RubyAnnotation, TextTab,
 };
 
 const fn assert_send_sync<T: Send + Sync>() {}
@@ -23,6 +24,7 @@ fn immutable_font_objects_are_send_and_sync() {
     assert_send_sync::<CTFont>();
     assert_send_sync::<FontDescriptor>();
     assert_send_sync::<FontCollection>();
+    #[cfg(target_os = "macos")]
     assert_send_sync::<MutableFontCollection>();
     assert_send_sync::<GlyphInfo>();
     assert_send_sync::<GlyphPath>();

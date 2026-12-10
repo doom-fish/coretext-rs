@@ -68,14 +68,16 @@ pub use apple_cf::cg::{CGContext, CGImage};
 pub use attributed_string::AttributedString;
 pub use error::{CoreTextError, CoreTextResult};
 pub use font::{font_type_id, CTFont, FontNameKey, UIFontType};
-pub use font_collection::{
-    font_collection_type_id, FontCollection, FontCollectionOptions, MutableFontCollection,
-};
+#[cfg(target_os = "macos")]
+pub use font_collection::MutableFontCollection;
+pub use font_collection::{font_collection_type_id, FontCollection, FontCollectionOptions};
 pub use font_descriptor::{font_descriptor_type_id, FontDescriptor, FontFormat, FontOrientation};
 pub use font_feature::{
     FontDescriptorFeatureSetting, FontFeature, FontFeatureSelector, FontFeatureSetting,
 };
-pub use font_manager::{AutoActivationSetting, FontManager, FontManagerScope};
+#[cfg(target_os = "macos")]
+pub use font_manager::AutoActivationSetting;
+pub use font_manager::{FontManager, FontManagerScope};
 pub use font_traits::{symbolic_traits, FontTraits};
 pub use font_variation::{FontVariationAxis, FontVariationCoordinate};
 pub use frame::{frame_type_id, CTFrame};

@@ -11,12 +11,14 @@ private func fontCollectionOptions(_ value: UnsafePointer<CoreTextCollectionOpti
     if payload.remove_duplicates {
         options[kCTFontCollectionRemoveDuplicatesOption] = true
     }
+    #if os(macOS)
     if payload.include_disabled_fonts {
         options[kCTFontCollectionIncludeDisabledFontsOption] = true
     }
     if payload.disallow_auto_activation {
         options[kCTFontCollectionDisallowAutoActivationOption] = true
     }
+    #endif
     if options.isEmpty {
         return nil
     }
@@ -76,6 +78,7 @@ public func ct_font_collection_copy_with_descriptors(
     return retainBox(copy)
 }
 
+#if os(macOS)
 @_cdecl("ct_font_collection_get_query_descriptor_count")
 public func ct_font_collection_get_query_descriptor_count(_ collectionPtr: UnsafeMutableRawPointer?) -> Int {
     guard let collectionPtr else { return 0 }
@@ -95,6 +98,7 @@ public func ct_font_collection_copy_query_descriptors(
     let descriptors: [CTFontDescriptor] = typedArray(CTFontCollectionCopyQueryDescriptors(collection))
     return fillBoxedArray(descriptors, buffer: buffer, capacity: capacity)
 }
+#endif
 
 @_cdecl("ct_font_collection_get_matching_descriptor_count")
 public func ct_font_collection_get_matching_descriptor_count(_ collectionPtr: UnsafeMutableRawPointer?) -> Int {
@@ -116,6 +120,21 @@ public func ct_font_collection_copy_matching_descriptors(
     return fillBoxedArray(descriptors, buffer: buffer, capacity: capacity)
 }
 
+private func matchingDescriptors(
+    in collection: CTFontCollection, family: String
+) -> [CTFontDescriptor] {
+    #if os(macOS)
+    return typedArray(
+        CTFontCollectionCreateMatchingFontDescriptorsForFamily(collection, family as CFString, nil)
+    )
+    #else
+    let descriptors: [CTFontDescriptor] = typedArray(CTFontCollectionCreateMatchingFontDescriptors(collection))
+    return descriptors.filter {
+        CTFontDescriptorCopyAttribute($0, kCTFontFamilyNameAttribute) as? String == family
+    }
+    #endif
+}
+
 @_cdecl("ct_font_collection_get_matching_descriptors_for_family_count")
 public func ct_font_collection_get_matching_descriptors_for_family_count(
     _ collectionPtr: UnsafeMutableRawPointer?,
@@ -123,10 +142,7 @@ public func ct_font_collection_get_matching_descriptors_for_family_count(
 ) -> Int {
     guard let collectionPtr, let familyName = stringFromCString(familyName) else { return 0 }
     let collection: CTFontCollection = unbox(collectionPtr, as: CTFontCollection.self)
-    let descriptors: [CTFontDescriptor] = typedArray(
-        CTFontCollectionCreateMatchingFontDescriptorsForFamily(collection, familyName as CFString, nil)
-    )
-    return descriptors.count
+    return matchingDescriptors(in: collection, family: familyName).count
 }
 
 @_cdecl("ct_font_collection_copy_matching_descriptors_for_family")
@@ -138,12 +154,11 @@ public func ct_font_collection_copy_matching_descriptors_for_family(
 ) -> Int {
     guard let collectionPtr, let familyName = stringFromCString(familyName) else { return 0 }
     let collection: CTFontCollection = unbox(collectionPtr, as: CTFontCollection.self)
-    let descriptors: [CTFontDescriptor] = typedArray(
-        CTFontCollectionCreateMatchingFontDescriptorsForFamily(collection, familyName as CFString, nil)
-    )
+    let descriptors = matchingDescriptors(in: collection, family: familyName)
     return fillBoxedArray(descriptors, buffer: buffer, capacity: capacity)
 }
 
+#if os(macOS)
 @_cdecl("ct_font_collection_get_exclusion_descriptor_count")
 public func ct_font_collection_get_exclusion_descriptor_count(_ collectionPtr: UnsafeMutableRawPointer?) -> Int {
     guard let collectionPtr else { return 0 }
@@ -163,6 +178,7 @@ public func ct_font_collection_copy_exclusion_descriptors(
     let descriptors: [CTFontDescriptor] = typedArray(CTFontCollectionCopyExclusionDescriptors(collection))
     return fillBoxedArray(descriptors, buffer: buffer, capacity: capacity)
 }
+#endif
 
 @_cdecl("ct_font_collection_copy_font_attribute")
 public func ct_font_collection_copy_font_attribute(
@@ -221,6 +237,7 @@ public func ct_font_collection_copy_matching_with_options(
     return fillBoxedArray(descriptors, buffer: buffer, capacity: capacity)
 }
 
+#if os(macOS)
 @_cdecl("ct_font_collection_create_mutable_copy")
 public func ct_font_collection_create_mutable_copy(_ collectionPtr: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? {
     guard let collectionPtr else { return nil }
@@ -228,12 +245,14 @@ public func ct_font_collection_create_mutable_copy(_ collectionPtr: UnsafeMutabl
     let copy: CTMutableFontCollection = CTFontCollectionCreateMutableCopy(collection)
     return retainBox(copy)
 }
+#endif
 
 @_cdecl("ct_font_collection_get_type_id")
 public func ct_font_collection_get_type_id() -> UInt64 {
     UInt64(CTFontCollectionGetTypeID())
 }
 
+#if os(macOS)
 @_cdecl("ct_font_collection_set_exclusion_descriptors")
 public func ct_font_collection_set_exclusion_descriptors(
     _ collectionPtr: UnsafeMutableRawPointer?,
@@ -257,3 +276,4 @@ public func ct_font_collection_set_query_descriptors(
     let descriptors: [CTFontDescriptor] = handlesToValues(descriptorHandles, count: descriptorCount)
     CTFontCollectionSetQueryDescriptors(collection, descriptors.isEmpty ? nil : descriptors as CFArray)
 }
+#endif
