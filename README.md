@@ -4,7 +4,7 @@ Safe Rust bindings for Apple's [CoreText](https://developer.apple.com/documentat
 
 ```toml
 [dependencies]
-coretext-rs = "0.9.0"
+coretext-rs = "0.10.0"
 ```
 
 ## Highlights
@@ -143,7 +143,7 @@ The safe Swift-backed wrappers are enabled by default. If you also need the lega
 
 ```toml
 [dependencies]
-coretext-rs = { version = "0.9", features = ["raw-ffi"] }
+coretext-rs = { version = "0.10", features = ["raw-ffi"] }
 ```
 
 ## License
